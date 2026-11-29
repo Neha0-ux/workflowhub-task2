@@ -39,3 +39,21 @@ Frontend: http://localhost:3000 · API: http://localhost:8000/api/
 ## CI pipelines
 
 Both pipelines run on every push and pull request: they install backend dependencies with pip, run the Django tests, and build the backend and frontend Docker images.
+
+GitHub Actions also runs the Playwright end-to-end tests (`e2e` job) after the backend job passes. The Render deploy only runs once the backend, frontend and e2e jobs have all passed on `main`. The HTML test report is uploaded as the `playwright-report` artifact on each run.
+
+## End-to-end tests (Playwright)
+
+The tests in `frontend/e2e/` drive the real app in Chromium: register, log in and out, a wrong-password error, and create, edit, change status, filter and delete workflow items, plus a check that users only see their own items. Playwright starts the Django API (port 8000, separate `e2e.sqlite3` database) and the Vite dev server (port 5173) itself.
+
+```bash
+pip install -r backend/requirements.txt
+cd frontend
+npm ci
+npx playwright install chromium
+npm run test:e2e          # headless run
+npm run test:e2e:ui       # interactive UI mode
+npm run test:e2e:report   # open the last HTML report
+```
+
+If your Python command is not `python` (for example `python3` or a virtualenv), set `PYTHON` before running, e.g. `PYTHON=python3 npm run test:e2e`.
