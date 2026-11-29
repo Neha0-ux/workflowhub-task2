@@ -66,6 +66,13 @@ test.describe("Workflow items", () => {
     await expect(card.getByRole("combobox")).toHaveValue("pending");
   });
 
+  test("a title that is too short shows a validation error", async ({ page }) => {
+    await page.getByPlaceholder("Title").fill("ab");
+    await page.getByRole("button", { name: "Add item" }).click();
+    await expect(page.getByText("Title must be at least 3 characters long.")).toBeVisible();
+    await expect(page.locator("li.item")).toHaveCount(0);
+  });
+
   test("change the status of an item", async ({ page }) => {
     await addItem(page, "Review pull request");
     const card = itemCard(page, "Review pull request");
