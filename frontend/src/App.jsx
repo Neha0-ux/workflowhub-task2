@@ -103,11 +103,16 @@ function Dashboard({ token, username, onLogout }) {
     load();
   }, [filter]);
 
-  async function create(e) {
+    async function create(e) {
     e.preventDefault();
-    await api.createItem(token, newItem);
-    setNewItem({ title: "", description: "" });
-    load();
+    setError("");
+    try {
+      await api.createItem(token, newItem);
+      setNewItem({ title: "", description: "" });
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function update(id, changes) {
