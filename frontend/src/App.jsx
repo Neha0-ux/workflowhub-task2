@@ -51,8 +51,9 @@ function WorkflowItem({ item, onUpdate, onDelete }) {
   const [draft, setDraft] = useState({ title: item.title, description: item.description });
 
   async function save() {
-    await onUpdate(item.id, draft);
-    setEditing(false);
+    // Stay in edit mode if the API rejects the change, so the user can correct it
+    const saved = await onUpdate(item.id, draft);
+    if (saved) setEditing(false);
   }
 
   return (
@@ -103,7 +104,7 @@ function Dashboard({ token, username, onLogout }) {
     load();
   }, [filter]);
 
-    async function create(e) {
+  async function create(e) {
     e.preventDefault();
     setError("");
     try {
@@ -116,14 +117,26 @@ function Dashboard({ token, username, onLogout }) {
   }
 
   async function update(id, changes) {
-    await api.updateItem(token, id, changes);
-    load();
+    setError("");
+    try {
+      await api.updateItem(token, id, changes);
+      load();
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
   }
 
   async function remove(id) {
     if (!window.confirm("Delete this workflow item?")) return;
-    await api.deleteItem(token, id);
-    load();
+    setError("");
+    try {
+      await api.deleteItem(token, id);
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (

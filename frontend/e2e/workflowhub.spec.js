@@ -103,6 +103,24 @@ test.describe("Workflow items", () => {
     await expect(page.getByRole("heading", { name: "Old title" })).toHaveCount(0);
   });
 
+  test("editing a title to be too short shows an error and stays in edit mode", async ({ page }) => {
+    await addItem(page, "Valid title");
+    const card = page.locator("li.item").first();
+
+    await card.getByRole("button", { name: "Edit" }).click();
+    await card.locator("input").fill("ab");
+    await card.getByRole("button", { name: "Save" }).click();
+
+    await expect(page.getByText("Title must be at least 3 characters long.")).toBeVisible();
+    // The form stays open so the user can fix the title
+    await expect(card.locator("input")).toHaveValue("ab");
+
+    await card.locator("input").fill("Fixed title");
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("heading", { name: "Fixed title" })).toBeVisible();
+    await expect(page.getByText("Title must be at least 3 characters long.")).toHaveCount(0);
+  });
+
   test("filter items by status", async ({ page }) => {
     await addItem(page, "Pending task");
     await addItem(page, "Finished task");
