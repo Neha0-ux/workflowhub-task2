@@ -46,13 +46,21 @@ function AuthForm({ onLogin }) {
   );
 }
 
-function WorkflowItem({ item, onUpdate, onDelete }) {
+function WorkflowItem({ item, onUpdate, onDelete, onCancel }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ title: item.title, description: item.description });
 
   async function save() {
-    await onUpdate(item.id, draft);
+    // Stay in edit mode if the API rejects the change, so the user can correct it
+    const saved = await onUpdate(item.id, draft);
+    if (saved) setEditing(false);
+  }
+
+  function cancel() {
+    // Throw away unsaved edits and clear any error left by a failed save
+    setDraft({ title: item.title, description: item.description });
     setEditing(false);
+    onCancel();
   }
 
   return (
@@ -63,7 +71,7 @@ function WorkflowItem({ item, onUpdate, onDelete }) {
           <textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           <div className="row">
             <button onClick={save}>Save</button>
-            <button className="secondary" onClick={() => setEditing(false)}>Cancel</button>
+            <button className="secondary" onClick={cancel}>Cancel</button>
           </div>
         </>
       ) : (
@@ -103,7 +111,7 @@ function Dashboard({ token, username, onLogout }) {
     load();
   }, [filter]);
 
-    async function create(e) {
+  async function create(e) {
     e.preventDefault();
     setError("");
     try {
@@ -116,14 +124,26 @@ function Dashboard({ token, username, onLogout }) {
   }
 
   async function update(id, changes) {
-    await api.updateItem(token, id, changes);
-    load();
+    setError("");
+    try {
+      await api.updateItem(token, id, changes);
+      load();
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
   }
 
   async function remove(id) {
     if (!window.confirm("Delete this workflow item?")) return;
-    await api.deleteItem(token, id);
-    load();
+    setError("");
+    try {
+      await api.deleteItem(token, id);
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -154,7 +174,7 @@ function Dashboard({ token, username, onLogout }) {
       {error && <p className="error">{error}</p>}
       <ul className="items">
         {items.map((item) => (
-          <WorkflowItem key={item.id} item={item} onUpdate={update} onDelete={remove} />
+          <WorkflowItem key={item.id} item={item} onUpdate={update} onDelete={remove} onCancel={() => setError("")} />
         ))}
         {items.length === 0 && <p className="empty">No workflow items yet.</p>}
       </ul>
