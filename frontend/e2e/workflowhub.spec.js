@@ -121,6 +121,24 @@ test.describe("Workflow items", () => {
     await expect(page.getByText("Title must be at least 3 characters long.")).toHaveCount(0);
   });
 
+  test("cancelling an edit discards changes and clears the error", async ({ page }) => {
+    await addItem(page, "Original title");
+    const card = page.locator("li.item").first();
+
+    await card.getByRole("button", { name: "Edit" }).click();
+    await card.locator("input").fill("ab");
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Title must be at least 3 characters long.")).toBeVisible();
+
+    await card.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Title must be at least 3 characters long.")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Original title" })).toBeVisible();
+
+    // Opening the editor again shows the saved title, not the rejected one
+    await card.getByRole("button", { name: "Edit" }).click();
+    await expect(card.locator("input")).toHaveValue("Original title");
+  });
+
   test("filter items by status", async ({ page }) => {
     await addItem(page, "Pending task");
     await addItem(page, "Finished task");
